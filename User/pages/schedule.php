@@ -5,14 +5,10 @@ include("../db/functions.php");
 
 	$user_data = [];
 	if(isset($_SESSION['id'])){
-		$query = "select f_name,l_name from users where id = ".$_SESSION['id'];
-		$result = mysqli_query($con, $query);
-
-		if($result){
-			if($result && mysqli_num_rows($result) > 0){
-				$user_data = mysqli_fetch_assoc($result);
-			}
-		}
+		$query = "select f_name,l_name from users where id = :id";
+		$stmt = $con->prepare($query);
+		$stmt->execute(['id' => $_SESSION['id']]);
+		$user_data = $stmt->fetch();
 	}
 ?>
 
@@ -74,8 +70,10 @@ include("../db/functions.php");
 					if(isset($_POST['search'])){
 						$train_num = $_POST['getdata'];
 
-						$query = "select * from trains left join timetable on timetable.train_id=trains.id where trains.train_num = '$train_num'";
-						$result = mysqli_query($con, $query);
+						$query = "select * from trains left join timetable on timetable.train_id=trains.id where trains.train_num = :train_num";
+						$stmt = $con->prepare($query);
+						$stmt->execute(['train_num' => $train_num]);
+						$train_schedule = $stmt->fetchAll();
 				?>
 
 				<div style="margin-top: 10px;">
@@ -91,8 +89,8 @@ include("../db/functions.php");
 						</thead>
 						<tbody>
 							<?php 
-								if(mysqli_num_rows($result) > 0){
-									while($row = mysqli_fetch_array($result)){
+								if(count($train_schedule) > 0){
+									foreach($train_schedule as $row){
 							?>
 							<tr>
 								<td><?php echo $row['train_num']; ?></td>
@@ -121,7 +119,7 @@ include("../db/functions.php");
 								}else{
 									?>
 										<tr>
-											<td colspan="6"><center>NO RECORD FOUND !!</center></td>
+											<td colspan="5"><center>NO RECORD FOUND !!</center></td>
 										</tr>
 									<?php
 								}
@@ -136,19 +134,19 @@ include("../db/functions.php");
 
 				<?php 
 					if(isset($_POST['search'])){
-						$data = $_POST['getdata'];
 						$train_num = $_POST['getdata'];
 
-						$query = "select * from trains where train_num = '$train_num'";
-						$result = mysqli_query($con, $query);
+						$query = "select * from trains where train_num = :train_num";
+						$stmt = $con->prepare($query);
+						$stmt->execute(['train_num' => $train_num]);
+						$train_info = $stmt->fetch();
 
-						if(mysqli_num_rows($result) > 0){
-							$row = mysqli_fetch_array($result);
+						if($train_info){
+							$query = "select * from stops where division_id = :division_id and ord <> 0 order by ord" ;
+							$stmt = $con->prepare($query);
+							$stmt->execute(['division_id' => $train_info['division_id']]);
+							$stops = $stmt->fetchAll();
 						}
-
-						$query = "select * from stops where division_id = ".$row['division_id']." and ord <> 0 order by ord" ;
-						$result = mysqli_query($con, $query);
-
 				?>
 				<div style="margin-top: 10px;">
 					<table>
@@ -165,8 +163,8 @@ include("../db/functions.php");
 						</thead>
 						<tbody>
 							<?php 
-								if(mysqli_num_rows($result) > 0){
-									while($row = mysqli_fetch_array($result)){
+								if(isset($stops) && count($stops) > 0){
+									foreach($stops as $row){
 							?>
 							<tr>
 								<td><?php echo $row['ord']; ?></td>
@@ -182,7 +180,7 @@ include("../db/functions.php");
 								}else{
 									?>
 										<tr>
-											<td colspan="6"><center>NO RECORD FOUND !!</center></td>
+											<td colspan="7"><center>NO RECORD FOUND !!</center></td>
 										</tr>
 									<?php
 								}

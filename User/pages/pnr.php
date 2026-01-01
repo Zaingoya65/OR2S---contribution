@@ -5,14 +5,10 @@ include("../db/functions.php");
 
 	$user_data = [];
 	if(isset($_SESSION['id'])){
-		$query = "select f_name,l_name from users where id = ".$_SESSION['id'];
-		$result = mysqli_query($con, $query);
-
-		if($result){
-			if($result && mysqli_num_rows($result) > 0){
-				$user_data = mysqli_fetch_assoc($result);
-			}
-		}
+		$query = "select f_name,l_name from users where id = :id";
+		$stmt = $con->prepare($query);
+		$stmt->execute(['id' => $_SESSION['id']]);
+		$user_data = $stmt->fetch();
 	}
 
 ?>
@@ -76,8 +72,10 @@ include("../db/functions.php");
 					if(isset($_POST['search'])){
 						$pnr_num = $_POST['getdata'];
 
-						$query = "select * from passengers where passengers.p_id = '$pnr_num'";
-						$result = mysqli_query($con, $query);
+						$query = "select * from passengers where passengers.p_id = :pnr";
+						$stmt = $con->prepare($query);
+						$stmt->execute(['pnr' => $pnr_num]);
+						$pnr_results = $stmt->fetchAll();
 				?>
 
 				<div style="margin-top: 10px;">
@@ -95,8 +93,8 @@ include("../db/functions.php");
 						</thead>
 						<tbody>
 							<?php 
-								if(mysqli_num_rows($result) > 0){
-									while($row = mysqli_fetch_array($result)){
+								if(count($pnr_results) > 0){
+									foreach($pnr_results as $row){
 										
 
 							?>
@@ -139,7 +137,7 @@ include("../db/functions.php");
 								}else{
 									?>
 										<tr>
-											<td colspan="6"><center>NO RECORD FOUND !!</center></td>
+											<td colspan="7"><center>NO RECORD FOUND !!</center></td>
 										</tr>
 									<?php
 								}

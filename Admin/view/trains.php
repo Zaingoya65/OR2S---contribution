@@ -46,9 +46,9 @@ $train_data = [];
           <button type="button" class="btn btn-success">+ Add Train</button>
 
           <?php 
-            if(isset($train_data)){
               $query = "select * from trains";
-              $result = mysqli_query($con, $query);
+              $stmt = $con->query($query);
+              $train_results = $stmt->fetchAll();
             ?>
 
           <div class="tableList">
@@ -65,9 +65,8 @@ $train_data = [];
               </thead>
               <tbody>
               <?php 
-                  if($result){
-                    if($result && mysqli_num_rows($result) > 0){
-                      while($train_data = mysqli_fetch_array($result)){
+                   if(count($train_results) > 0){
+                     foreach($train_results as $train_data){
                   ?>
                 <tr>
                   <td><?php echo $train_data['id']; ?></td>
@@ -112,15 +111,13 @@ $train_data = [];
                 </tr>
                 <?php 
                     }
-                  }
                   }else{
                     ?>
                       <tr>
-                        <td colspan="4"><center>NO RECORD FOUND !!</center></td>
+                        <td colspan="7"><center>NO RECORD FOUND !!</center></td>
                       </tr>
                     <?php
                   }
-                }
                   ?>
               </tbody>
             </table>

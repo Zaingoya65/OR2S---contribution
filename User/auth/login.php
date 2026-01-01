@@ -25,25 +25,16 @@ if(isset($_POST['g-recaptcha-response'])){
 			
 				if(!empty($email) && !empty($password) && !is_numeric($email)){
 					
-					$query = "select * from users where email = '$email'";
+					$query = "select * from users where email = :email";
+					$stmt = $con->prepare($query);
+					$stmt->execute(['email' => $email]);
+					$user_data = $stmt->fetch();
 					
-					$result = mysqli_query($con, $query);
-					
-			
-					if($result){
-						if($result && mysqli_num_rows($result) > 0){
-							$user_data = mysqli_fetch_assoc($result);
-							//echo md5($password);
-							// print_r($email);
-							// print_r($password);
-							// print_r($user_data);
-							// return;
-							if($user_data['password'] == md5($password)){
-			
-								$_SESSION['id'] = $user_data['id'];
-								header("Location: /or2s/User/index.php");
-								die;
-							}
+					if($user_data){
+						if($user_data['password'] == md5($password)){
+							$_SESSION['id'] = $user_data['id'];
+							header("Location: /or2s/User/index.php");
+							die;
 						}
 					}
 					echo "Wrong User Name & Password";

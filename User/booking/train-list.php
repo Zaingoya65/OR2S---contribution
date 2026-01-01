@@ -7,14 +7,10 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/train-list.css
 
 $user_data = [];
 if (isset($_SESSION['id'])) {
-	$query = "select f_name,l_name from users where id = " . $_SESSION['id'];
-	$result = mysqli_query($con, $query);
-
-	if ($result) {
-		if ($result && mysqli_num_rows($result) > 0) {
-			$user_data = mysqli_fetch_assoc($result);
-		}
-	}
+	$query = "select f_name,l_name from users where id = :id";
+	$stmt = $con->prepare($query);
+	$stmt->execute(['id' => $_SESSION['id']]);
+	$user_data = $stmt->fetch();
 }
 ?>
 
@@ -115,12 +111,13 @@ if (isset($_SESSION['id'])) {
 								<font color="#000"><label id="showtrain" for="from">Source</label>
 									<?php
 									$query = "select ord,stop_code,stop_name from stops";
-									$result = mysqli_query($con, $query);
+									$stmt = $con->query($query);
+									$stops = $stmt->fetchAll();
 									?>
 									<select class="form-select" id="from" name="from">
 										<?php
-										if (mysqli_num_rows($result) > 0) {
-											while ($row = mysqli_fetch_array($result)) {
+										if (count($stops) > 0) {
+											foreach ($stops as $row) {
 												?>
 												<option value="<?php echo $row['ord']; ?>"><?php echo $row['stop_code']; ?> -
 													<?php echo $row['stop_name']; ?></option>
@@ -140,8 +137,8 @@ if (isset($_SESSION['id'])) {
 							?>
 							<select class="form-select" id="to" name="to">
 								<?php
-								if (mysqli_num_rows($result) > 0) {
-									while ($row = mysqli_fetch_array($result)) {
+								if (count($stops) > 0) {
+									foreach ($stops as $row) {
 										?>
 										<option value="<?php echo $row['ord']; ?>"><?php echo $row['stop_code']; ?> - <?php echo $row['stop_name']; ?></option>
 										<?php
@@ -160,12 +157,13 @@ if (isset($_SESSION['id'])) {
 							<label id="showtrain" for="class">Class</label>
 							<?php
 							$query = "select class_id,class_name from train_class limit 8";
-							$result = mysqli_query($con, $query);
+							$stmt = $con->query($query);
+							$classes = $stmt->fetchAll();
 							?>
 							<select class="form-select" id="class" name="class">
 								<?php
-								if (mysqli_num_rows($result) > 0) {
-									while ($row = mysqli_fetch_array($result)) {
+								if (count($classes) > 0) {
+									foreach ($classes as $row) {
 										?>
 										<option value="<?php echo $row['class_id']; ?>"><?php echo $row['class_name']; ?>
 										</option>
@@ -181,12 +179,13 @@ if (isset($_SESSION['id'])) {
 							<label id="showtrain" for="quota">Quota</label>
 							<?php
 							$query = "select quota_id,quota_name from train_quota limit 7";
-							$result = mysqli_query($con, $query);
+							$stmt = $con->query($query);
+							$quotas = $stmt->fetchAll();
 							?>
 							<select class="form-select" id="quota" name="quota">
 								<?php
-								if (mysqli_num_rows($result) > 0) {
-									while ($row = mysqli_fetch_array($result)) {
+								if (count($quotas) > 0) {
+									foreach ($quotas as $row) {
 										?>
 										<option value="<?php echo $row['quota_id']; ?>"><?php echo $row['quota_name']; ?>
 										</option>
@@ -223,22 +222,21 @@ if (isset($_SESSION['id'])) {
 
 					<?php
 					if (isset($_GET['from'])) {
-						$query = "SELECT * FROM trains LEFT JOIN stops ON stops.stop_id = trains.id LEFT JOIN train_class ON train_class.class_id = trains.id LEFT JOIN train_quota ON train_quota.quota_id = trains.id LEFT JOIN timetable ON timetable.train_id = trains.id WHERE (schedule_from =" . $_GET['from'] . " AND schedule_to =" . $_GET['to'] . " OR schedule_from =" . $_GET['to'] . " AND schedule_to =" . $_GET['from'] . ")";
+						$query = "SELECT * FROM trains LEFT JOIN stops ON stops.stop_id = trains.id LEFT JOIN train_class ON train_class.class_id = trains.id LEFT JOIN train_quota ON train_quota.quota_id = trains.id LEFT JOIN timetable ON timetable.train_id = trains.id WHERE (schedule_from = :from AND schedule_to = :to OR schedule_from = :to2 AND schedule_to = :from2)";
 
 						if ($_GET['from'] == $_GET['to']) {
 							echo '<p style="color: white;"><b>From Station and To Station are not be same. PLease select another!!!</b></p>';
 						} else {
-							$result = mysqli_query($con, $query);
+							$stmt = $con->prepare($query);
+							$stmt->execute([
+								'from' => $_GET['from'],
+								'to' => $_GET['to'],
+								'to2' => $_GET['to'],
+								'from2' => $_GET['from']
+							]);
+							$train_results = $stmt->fetchAll();
 						}
-
-						$row = mysqli_fetch_array($result)
-
-							// echo '<pre>';
-							// print_r($row)
-							// $result = mysqli_query($con, $query);
-							?>
-
-
+						?>
 						<div class="row" style="overflow-x: scroll;">
 
 							<table style="margin-top: 20px;" id="table-id">
@@ -257,8 +255,8 @@ if (isset($_SESSION['id'])) {
 								</thead>
 								<tbody>
 									<?php
-									if (mysqli_num_rows($result) > 0) {
-										while ($row = mysqli_fetch_array($result)) {
+									if (count($train_results) > 0) {
+										foreach ($train_results as $row) {
 											?>
 
 											<tr>

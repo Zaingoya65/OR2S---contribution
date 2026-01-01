@@ -26,9 +26,25 @@ if($_SERVER['REQUEST_METHOD'] == "POST"){
 		
 		$user_id = random_num(10);
 		$query = "insert into users (f_name,m_name,l_name,password,gender,date_of_birth,email,phone,aadhar,pan,address,city,state,pin_code) 
-		values ('$f_name','$m_name','$l_name','$password','$gender','$date_of_birth','$email','$phone','$aadhar','$pan','$address','$city','$state','$pin_code')";
+				  values (:f_name, :m_name, :l_name, :password, :gender, :date_of_birth, :email, :phone, :aadhar, :pan, :address, :city, :state, :pin_code)";
 		
-		mysqli_query($con, $query);
+		$stmt = $con->prepare($query);
+		$stmt->execute([
+			'f_name' => $f_name,
+			'm_name' => $m_name,
+			'l_name' => $l_name,
+			'password' => $password,
+			'gender' => $gender,
+			'date_of_birth' => $date_of_birth,
+			'email' => $email,
+			'phone' => $phone,
+			'aadhar' => $aadhar,
+			'pan' => $pan,
+			'address' => $address,
+			'city' => $city,
+			'state' => $state,
+			'pin_code' => $pin_code
+		]);
 
 		header("Location: ./login.php");
 		die;

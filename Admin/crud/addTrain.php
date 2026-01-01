@@ -9,13 +9,20 @@ if(isset($_POST['submit'])){
     $destination=$_POST['dest'];
     
     $query = "insert into `trains` (train_num,train_name,source,destination)
-    values ($train_num,'$train_name',$source,$destination)";
-    $result = mysqli_query($con,$query);
+              values (:train_num, :train_name, :source, :destination)";
+    
+    $stmt = $con->prepare($query);
+    $result = $stmt->execute([
+        'train_num' => $train_num,
+        'train_name' => $train_name,
+        'source' => $source,
+        'destination' => $destination
+    ]);
 
     if($result){
         echo "<h1>data inserted successfully!!</h1>";
     }else{
-        die("failed to connect!");
+        die("failed to insert data!");
     }
 }
 ?>

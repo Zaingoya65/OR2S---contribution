@@ -7,14 +7,10 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 
 	$user_data = [];
 	if(isset($_SESSION['id'])){
-		$query = "select f_name,l_name from users where id = ".$_SESSION['id'];
-		$result = mysqli_query($con, $query);
-
-		if($result){
-			if($result && mysqli_num_rows($result) > 0){
-				$user_data = mysqli_fetch_assoc($result);
-			}
-		}
+		$query = "select f_name,l_name from users where id = :id";
+		$stmt = $con->prepare($query);
+		$stmt->execute(['id' => $_SESSION['id']]);
+		$user_data = $stmt->fetch();
 	}
 ?>
 
@@ -51,30 +47,46 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 				if($responsekeys['success'])
 				{
 					$query="insert into booking(train_no,train_name,source,dest,class,quota) 
-		values ('$train_no','$train_num','$source','$dest','$class','$quota')";
+							values (:train_no, :train_name, :source, :dest, :class, :quota)";
 
-		$bookresult = mysqli_query($con, $query);
+					$stmt = $con->prepare($query);
+					$stmt->execute([
+						'train_no' => $train_no,
+						'train_name' => $train_num,
+						'source' => $source,
+						'dest' => $dest,
+						'class' => $class,
+						'quota' => $quota
+					]);
 
-		$user_id = $_SESSION['id'];
+					$book_id = $con->lastInsertId();
+					$user_id = $_SESSION['id'];
 		// $row = mysqli_fetch_array($result);
 		// print_r($result);
 
-		for($i=0; $i<count($_POST['f_name']); $i++){
-			$f_name = $_POST['f_name'][$i];
-			$l_name = $_POST['l_name'][$i];
-			$age = $_POST['age'][$i];
-			$gender = $_POST['gender'][$i];
-			$berth = $_POST['berth'][$i];
-			$book_id = $bookresult;
-			$phn=$_POST['phnum'][$i];
+					for($i=0; $i<count($_POST['f_name']); $i++){
+						$f_name = $_POST['f_name'][$i];
+						$l_name = $_POST['l_name'][$i];
+						$age = $_POST['age'][$i];
+						$gender = $_POST['gender'][$i];
+						$berth = $_POST['berth'][$i];
+						$phn=$_POST['phnum'][$i];
 
-			$query = "insert into passengers(user_id,book_id,f_name,l_name,age,gender,berth,phn_no) values('$user_id','$book_id','$f_name','$l_name','$age','$gender','$berth','$phn')";
-			$presult = mysqli_query($con, $query);
-
-
+						$query = "insert into passengers(user_id,book_id,f_name,l_name,age,gender,berth,phn_no) 
+								  values(:user_id, :book_id, :f_name, :l_name, :age, :gender, :berth, :phn_no)";
+						$stmt = $con->prepare($query);
+						$stmt->execute([
+							'user_id' => $user_id,
+							'book_id' => $book_id,
+							'f_name' => $f_name,
+							'l_name' => $l_name,
+							'age' => $age,
+							'gender' => $gender,
+							'berth' => $berth,
+							'phn_no' => $phn
+						]);
+					}
 				}
-
-			 }
 		   }
 
 		
@@ -82,9 +94,10 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 
 
 		//select query by newly add id
-		$query = "select * from passengers where book_id = '$book_id'";
-		$result = mysqli_query($con, $query);
-		$row = mysqli_fetch_array($result);
+		$query = "select * from passengers where book_id = :book_id";
+		$stmt = $con->prepare($query);
+		$stmt->execute(['book_id' => $book_id]);
+		$passengers = $stmt->fetchAll();
 	}
 
 	
@@ -211,18 +224,8 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 			• Click on the next button to move to the Payment Gateway.
             </div>
 						<?php 
-							if(isset($_POST)){
-
-								for($i=1; $i<=$row; $i++){
-
-									$f_name = $row['f_name'];
-									$l_name = $row['l_name'];
-									$age = $row['age'];
-									$gender = $row['gender'];
-									$berth = $row['berth'];
-
-									$query = "select * from passengers limit 5";
-									$result = mysqli_query($con, $query);
+							if(isset($passengers) && count($passengers) > 0){
+								$i = 1;
 						?>
 						<table>
 							<thead>
@@ -237,8 +240,7 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 							</thead>
 							<tbody>
 								<?php 
-									if(mysqli_num_rows($result) > 0){
-										while($row = mysqli_fetch_array($result)){
+									foreach($passengers as $row){
 								?>
 								<tr>
 									<td><?php echo $i++ ?></td>
@@ -267,12 +269,12 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 											echo 'Lower Berth';
 										}else if($row['berth'] == 3){
 											echo 'Middle Berth';
-										}else if(['berth'] == 4){
+										}else if($row['berth'] == 4){
 
 										
 											echo 'Upper Berth';
 										}
-										else if(['berth'] == 5){
+										else if($row['berth'] == 5){
 											echo 'Side Lower';
 										}
 										else{
@@ -283,18 +285,10 @@ echo "<link rel='stylesheet' type='text/css' href='../booking/css/booking.css' /
 								</tr>
 								<?php 
 										}
-									}else{
-										?>
-											<tr>
-												<td colspan="4"><center>NO RECORD FOUND !!</center></td>
-											</tr>
-										<?php
-									}
 								?>
 							</tbody>
 						</table>
 						<?php 
-							}
 						} 
 					?>
 					</div>
